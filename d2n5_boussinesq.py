@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    Two-Relaxation-Time D2N5 VLBM Base Program
+#    D2N5 VLBM Base Program for Boussinesq Equations
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify
