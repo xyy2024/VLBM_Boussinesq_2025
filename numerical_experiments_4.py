@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    D2N5 VLBM Base Program for Boussinesq Equations
+#    D2N5 VLBM for Boussinesq Equations (Numerical Experiments 4)
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify

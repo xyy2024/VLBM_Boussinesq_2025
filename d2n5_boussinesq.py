@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    D2N5 VLBM Base Program for Boussinesq Equations
+#    D2N5 VLBM for Boussinesq Equations (Base Program)
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify
@@ -194,10 +194,11 @@ class d2n5_bous:
     g2 = -10 # Point down
     lam = 0.001
 
+    reference_heat = 0
+
     def get_heatforce(self):
         heat = self.w[:,:,3]
-        average_heat = np.average(heat)
-        delta_heat = heat - average_heat
+        delta_heat = heat - self.reference_heat
         F = np.zeros((self.Nx, self.Ny, 2))
         F[:,:,0] -= self.g1*self.lam*delta_heat
         F[:,:,1] -= self.g2*self.lam*delta_heat
@@ -436,10 +437,10 @@ class d2n5_bous:
         # For the rho, u, v term, see 
         # https://github.com/xyy2024/TRT_VLBM_Paper_2025
         delta_rho_border = np.zeros((self.Nx, self.Ny, 5))
-        delta_rho_border[:,:,0] += ub[:,:,0]
-        delta_rho_border[:,:,1] += vb[:,:,1]
-        delta_rho_border[:,:,2] -= ub[:,:,2]
-        delta_rho_border[:,:,3] -= vb[:,:,3]
+        delta_rho_border[:,:,0] += ub[:,:,0]*(1 + pb[:,:,0]*self.h**2)
+        delta_rho_border[:,:,1] += vb[:,:,1]*(1 + pb[:,:,1]*self.h**2)
+        delta_rho_border[:,:,2] -= ub[:,:,2]*(1 + pb[:,:,2]*self.h**2)
+        delta_rho_border[:,:,3] -= vb[:,:,3]*(1 + pb[:,:,3]*self.h**2)
         nextf[:,:,:,0] = (
             (1 - self.near_border_numtype)*nextf[:,:,:,0]
             + self.near_border_numtype*(
@@ -454,7 +455,7 @@ class d2n5_bous:
                 self.l*self.fstar[:,:,:,1]
                 - (1 + self.l - 2*self.gamma)*self.f[:,:,self.opp,1]
                 - (2*self.gamma - self.l)*self.fstar[:,:,self.opp,1]
-                + 2*self.h*self.a*ub
+                + 2*self.h*self.a*ub*(1 + pb*self.h**2)
             )/(1+self.l))
         nextf[:,:,:,2] = (
             (1 - self.near_border_numtype)*nextf[:,:,:,2]
@@ -462,7 +463,7 @@ class d2n5_bous:
                 self.l*self.fstar[:,:,:,2]
                 - (1 + self.l - 2*self.gamma)*self.f[:,:,self.opp,2]
                 - (2*self.gamma - self.l)*self.fstar[:,:,self.opp,2]
-                + 2*self.h*self.a*vb
+                + 2*self.h*self.a*vb*(1 + pb*self.h**2)
             )/(1+self.l))
         # For the theta term, is (feq_ibar + feq_i)[3] = 2aw[3] = 2*a*tb
         nextf[:,:,:,3] = (

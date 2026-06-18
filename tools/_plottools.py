@@ -76,14 +76,14 @@ def gridfig(
     返回 matplotlib.figure.Figure 和一个由 matplotlib.Axes.ax 组成的序列 axs。
     序列 axs 中的 matplotlib.Axes.ax 被排列成网格。
     
-    #### 参数：
-    * nrows: 网格的行数
-    * ncols: 网格的列数
-    * sharex: 是否让所有 ax 使用同一个 x 坐标轴，默认为 'all'，可选为 'none', 'all', 'row', 'col'
-    * sharey: 是否让所有 ax 使用同一个 y 坐标轴，默认为 'all'，可选为 'none', 'all', 'row', 'col'
-    * suptitle / supxlabel / supylabel
+    :params: nrows: 网格的行数
+    :params: ncols: 网格的列数
+    :params: sharex: 是否让所有 ax 使用同一个 x 坐标轴，默认为 'all'，可选为 'none', 'all', 'row', 'col'
+    :params: sharey: 是否让所有 ax 使用同一个 y 坐标轴，默认为 'all'，可选为 'none', 'all', 'row', 'col'
+    :params: suptitle / supxlabel / supylabel
+    :params: log: 如果为 None，则不记录日志；如果为 bool，则当 log 为 True 时，日志会被记录到 'Figure_{timestamp}.py' 中；如果为 str|bytes|os.PathLike，则日志会被记录到 log 指定的文件中。
     
-    #### 关于返回值索引的说明：
+    :return: matplotlib.figure.Figure 和一个由 matplotlib.Axes.ax 组成的序列 axs。
     位于左上角的 matplotlib.Axes.ax 可以被 axs[0] 所指定。
     而位于第 x 行、第 y 列的 matplotlib.Axes.ax 可以被 axs[x*cols+y] 所指定。
     '''
@@ -397,8 +397,13 @@ class rankfig:
     * sharex：参见 gridfig
     * sharey：参见 gridfig
     * title：参见 gridfig
-    * prefix：参见 Save
+    * file_name：参见 Save
     * dir：参见 Save
+    * supxlabel:str = "h",
+    * supylabel:str = "L2 Relative Error",
+    * log: os.PathLike|str|bytes|None = DEFAULT,
+    * refline_rank:tuple[int, ...]|int|None = 2,
+    * legend_type:Literal['on_ax']|int = 'on_ax'
 
     #### 使用示例
     >>> r = rankfig()
@@ -427,7 +432,8 @@ class rankfig:
         supxlabel:str = "h",
         supylabel:str = "L2 Relative Error",
         log: os.PathLike|str|bytes|None = DEFAULT,
-        refline_rank:tuple[int, ...]|int|None = 2
+        refline_rank:tuple[int, ...]|int|None = 2,
+        legend_type:Literal['on_ax']|int = 'on_ax'
         ):
         self.dir = dir
         self.file_name = file_name
@@ -447,7 +453,7 @@ class rankfig:
                     'from tools import rankfig\n'
                     'import numpy as np\n\n'
                     'nan = float("nan")\n'
-                    f'fig = rankfig({rows}, {cols}, {sharex!r}, {sharey!r}, {suptitle!r}, {file_name!r}, {dir!r}, {supxlabel!r}, {supylabel!r}, None, {refline_rank!r})\n')
+                    f'fig = rankfig({rows}, {cols}, {sharex!r}, {sharey!r}, {suptitle!r}, {file_name!r}, {dir!r}, {supxlabel!r}, {supylabel!r}, None, {refline_rank!r}, {legend_type!r})\n')
         else:
             self.log = None
         self.fig, axs = gridfig(rows, cols, sharex, sharey, suptitle)
@@ -457,12 +463,20 @@ class rankfig:
             self.fig.supylabel(supylabel, x=0.0, horizontalalignment = "left", y=0.9, verticalalignment = "top")
         self.data:list[rankax] = []
         for i in range(len(axs)):
-            self.data.append(rankax(axs[i], log = self.log, index = i, refline_rank=refline_rank))
+            self.data.append(rankax(axs[i], log = self.log, index = i, refline_rank=refline_rank, legend_type=legend_type))
         self.refline_style = {}
+        self.legend_type = legend_type
     
-    def save(self):
+    def _before_show(self):
         for ax in self.data:
             ax.add_refline(**self.refline_style)
+        if isinstance(self.legend_type, int):
+            handles, labels = self[0].ax.get_legend_handles_labels()
+            self.fig.legend(handles, labels, loc='upper center', ncol=self.legend_type, bbox_to_anchor=(0.5, 0), frameon=False)
+            # self.fig.legend(handles, labels, loc='lower center', ncol=self.legend_type)#, bbox_to_anchor=(0.5, -0.05))
+
+    def save(self):
+        self._before_show()
         
         if self.log is not None:
             with open(self.log, mode='a', encoding='utf-8') as file:
@@ -476,21 +490,20 @@ class rankfig:
         os.chdir(self.dir)
         self.fig.tight_layout()
         if self.file_name.endswith('.png'):
-            self.fig.savefig(self.file_name)
+            self.fig.savefig(self.file_name, bbox_inches='tight')
         else:
-            self.fig.savefig(self.file_name + '.png')
+            self.fig.savefig(self.file_name + '.png', bbox_inches='tight')
         os.chdir(cwd)
 
     def show(self, show_fig:bool = True):
         '''释放图像内容，并删除该对象。
         
         如果 show_fig 为 True，则在删除对象前，会在新窗口展示图片内容。'''
+        self._before_show()
+
         if self.log is not None:
             with open(self.log, mode='a') as file:
                 file.write(f'fig.show({show_fig})')
-        if show_fig:
-            for ax in self.data:
-                ax.add_refline()
         show(self.fig, show_fig)
         del self
     
@@ -503,13 +516,10 @@ class rankfig:
 class rankax:
     '''用于具体绘制图表的类型'''
     def __init__(self, ax:Axes, log:os.PathLike|str|bytes|None, index:int, 
-                 xlabel:str = "h", ylabel:str = "Error", 
-                 refline_rank:tuple[int, ...]|int|None = 2):
+                 refline_rank:tuple[int, ...]|int|None = 2, legend_type:Literal['on_fig', 'on_ax'] = 'on_ax'):
         self.ax = ax
         self.log = log
         self.index = index
-        # self.ax.set_xlabel(xlabel)
-        # self.ax.set_ylabel(ylabel)
         self.ax.set_xscale('log')
         self.ax.set_yscale('log')
         self.ax.tick_params(axis='y')
@@ -524,6 +534,7 @@ class rankax:
         self.h = None
         self.err_base_max = None
         self.err_base_min = None
+        self.legend_type = legend_type
 
     color = ['tab:blue', 'tab:orange', 'tab:green', 'tab:red', 'tab:purple', 
              'tab:brown', 'tab:pink', 'tab:gray', 'tab:olive', 'tab:cyan',
@@ -636,7 +647,8 @@ class rankax:
             #self.ax.plot(h, np.exp(p2(lnh)), linestyle=line_style, color=self.color[self.line_color])
         else:
             self.ax.scatter(h, err, c = self.color[self.line_color], marker = self.marker[self.line_color], label=label)
-        self.ax.legend(loc='lower right') #, fontsize='xx-large')
+        if self.legend_type == 'on_ax':
+            self.ax.legend(loc='lower right') #, fontsize='xx-large')
         return rank
     
     def add_refline(self, **kwargs):
@@ -655,7 +667,8 @@ class rankax:
                 self.refline_color += 1
                 self.refline_color %= len(self.refcolor)
                 self.ax.plot(self.h, err, label=f'slope = {refline_rank}', linestyle='dashdot', color=self.refcolor[self.refline_color], **kwargs)
-                self.ax.legend(loc='lower right')
+                if self.legend_type == 'on_ax':
+                    self.ax.legend(loc='lower right')
             self.refline_rank = None
 
 def get_rank(

@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    D2N5 VLBM Base Program for Boussinesq Equations
+#    D2N5 VLBM for Boussinesq Equations (Numerical Experiments 2)
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify
@@ -64,7 +64,7 @@ plt.rcParams["axes.labelsize"] = 'xx-large'
 plt.rcParams["axes.titlesize"] = 'xx-large'
 plt.rcParams["figure.labelsize"] = 'large'
 plt.rcParams["figure.titlesize"] = 'large'
-plt.rcParams["legend.fontsize"] = 27
+plt.rcParams["legend.fontsize"] = 'xx-large'
 plt.rcParams["legend.title_fontsize"] = 'large'
 plt.rcParams["xtick.labelsize"] = 'large'
 plt.rcParams["ytick.labelsize"] = 'large'
@@ -73,7 +73,7 @@ plt.rcParams['lines.linewidth'] = 4
 
 if __name__ == '__main__':
     index = -1
-    rank_graph = rankfig(3, 3, file_name=f'NE02', suptitle='', supxlabel='', supylabel='')
+    rank_graph = rankfig(3, 3, file_name=f'NE02', suptitle='', supxlabel='', supylabel='', legend_type=3)
     rank_graph[0].set_ylabel('$\\nu = 0.1$')
     rank_graph[3].set_ylabel('$\\nu = 0.01$')
     rank_graph[6].set_ylabel('$\\nu = 0.001$')

@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    D2N5 VLBM Base Program for Boussinesq Equations
+#    D2N5 VLBM for Boussinesq Equations (Numerical Experiments 3)
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify
@@ -23,6 +23,7 @@ from d2n5_boussinesq import d2n5_bous as _d2n5_bous, math
 from tools import rankfig, plt
 
 # Self made solution
+
 
 class d2n5_bous_period(_d2n5_bous):
     pressure_scale = 0.0
@@ -61,69 +62,27 @@ class d2n5_bous_period(_d2n5_bous):
 
 class d2n5_bous_050_2ord(d2n5_bous_period):
     border_gamma = 0.5
+    border_gamma_str = '1/2'
+
+    @property
+    def x(self): return np.arange(self.Nx)*self.dx + self.xmin + self.border_gamma*self.h
+    @property
+    def y(self): return np.arange(self.Ny)*self.dx + self.ymin + self.border_gamma*self.h
 
     def border_func(self, x, y):
         areax = np.abs(x-0.5)
         areay = np.abs(y-0.5)
         areax[areax < areay] = areay[areax < areay] # 取最大值 # Take the maximum
-        return areax - 0.5 + (0.5 - self.border_gamma)*self.h
+        return areax-0.5
 
 class d2n5_bous_025_2ord(d2n5_bous_050_2ord):
     border_gamma = 0.25
+    border_gamma_str = '1/4'
+class d2n5_bous_012_2ord(d2n5_bous_050_2ord):
+    border_gamma = 0.125
+    border_gamma_str = '1/8'
 
-class d2n5_bous_075_2ord(d2n5_bous_050_2ord):
-    border_gamma = 0.75
-
-class d2n5_bous_050_vbb(d2n5_bous_050_2ord):
-    @property
-    def l(self): return np.zeros((self.Nx, self.Ny, len(self.E)), dtype=float)
-
-    def border_condition(self, nextf) -> np.ndarray:
-        '''Apply Dirichlet Border or Periodic Border which setted by method `border_func`
-        视情况使用Dirichlet边界或周期边界'''
-        pb, ub, vb, tb = self.exact(self.borderX, self.borderY)
-        # For the rho, u, v term, see 
-        # https://github.com/xyy2024/TRT_VLBM_Paper_2025
-        delta_rho_border = np.zeros((self.Nx, self.Ny, 5))
-        delta_rho_border[:,:,0] += ub[:,:,0]
-        delta_rho_border[:,:,1] += vb[:,:,1]
-        delta_rho_border[:,:,2] -= ub[:,:,2]
-        delta_rho_border[:,:,3] -= vb[:,:,3]
-        nextf[:,:,:,0] = (
-            (1 - self.near_border_numtype)*nextf[:,:,:,0]
-            + self.near_border_numtype*(
-                self.fstar[:,:,self.opp,0]
-                + self.h*self.alpha*delta_rho_border
-            )/(1+self.l))
-        nextf[:,:,:,1] = (
-            (1 - self.near_border_numtype)*nextf[:,:,:,1]
-            + self.near_border_numtype*(
-                - self.fstar[:,:,self.opp,1]
-                + 2*self.h*self.a*ub
-            )/(1+self.l))
-        nextf[:,:,:,2] = (
-            (1 - self.near_border_numtype)*nextf[:,:,:,2]
-            + self.near_border_numtype*(
-                - self.fstar[:,:,self.opp,2]
-                + 2*self.h*self.a*vb
-            )/(1+self.l))
-        # For the theta term, is (feq_ibar + feq_i)[3] = 2aw[3] = 2*a*tb
-        nextf[:,:,:,3] = (
-            (1 - self.near_border_numtype)*nextf[:,:,:,3]
-            + self.near_border_numtype*(
-                - self.fstar[:,:,self.opp,3]
-                + 2*self.a*tb
-            )/(1+self.l))
-        return nextf
-
-class d2n5_bous_025_vbb(d2n5_bous_050_vbb):
-    border_gamma = 0.25
-
-class d2n5_bous_075_vbb(d2n5_bous_050_vbb):
-    border_gamma = 0.75
-
-classes = [(d2n5_bous_050_vbb, d2n5_bous_025_vbb, d2n5_bous_075_vbb), 
-           (d2n5_bous_050_2ord, d2n5_bous_025_2ord, d2n5_bous_075_2ord)]
+classes = [d2n5_bous_050_2ord, d2n5_bous_025_2ord, d2n5_bous_012_2ord]
 
 plt.rcParams["font.size"] = 20
 plt.rcParams["axes.labelsize"] = 'xx-large'
@@ -138,34 +97,28 @@ plt.rcParams['lines.markersize'] = 20
 plt.rcParams['lines.linewidth'] = 4
 
 if __name__ == '__main__':
-    rank_graph = rankfig(9, 2, file_name=f'NE03', suptitle='', supxlabel='', supylabel='')
+    rank_graph = rankfig(3, 3, file_name=f'NE03', suptitle='', supxlabel='', supylabel='', legend_type=4)
     
-    row_id = -1
-    for nu_string in ('$\\nu = 0.1,', '$\\nu = 0.01,', '$\\nu = 0.001,'):
-        for ka_string in ('\\kappa = 0.1$', '\\kappa = 0.01$', '\\kappa = 0.001$'):
-            row_id += 1
-            rank_graph[row_id*2].set_ylabel(nu_string + ka_string)
-    del nu_string, ka_string, row_id
+    rank_graph[0].set_title('$\\kappa = 0.1$')
+    rank_graph[1].set_title('$\\kappa = 0.01$')
+    rank_graph[2].set_title('$\\kappa = 0.001$')
+    rank_graph[0].set_ylabel('$\\nu = 0.1$')
+    rank_graph[3].set_ylabel('$\\nu = 0.01$')
+    rank_graph[6].set_ylabel('$\\nu = 0.001$')
 
-    rank_graph[0].set_title("Vector-type Bounce Back")
-    rank_graph[1].set_title("Local 2nd-order Boundary")
-
-    row_id = -1
-    for nu in [0.1, 0.01, 0.001]:
-        for kappa in [0.1, 0.01, 0.001]:
-            row_id += 1
-            for solver_type_id, solver_type in enumerate(classes):
-                for Solver in solver_type:
-                    h_list = [1/40, 1/80, 1/160, 1/320]
-                    EV, ET = [], []
-                    for h in h_list:
-                        solver:d2n5_bous_050_2ord = Solver(h = h, nu = nu, kappa = kappa)
-                        solver.until_time(0.125)
-                        _, Ev, Et = solver.get_error()
-                        EV.append(Ev)
-                        ET.append(Et)
-                    rank_graph[row_id*2 + solver_type_id].add_line(h = np.array(h_list), err = np.array(EV), label = f'$E_u$ (\\gamma = {solver.border_gamma})')
-                    rank_graph[row_id*2 + solver_type_id].add_line(h = np.array(h_list), err = np.array(ET), label = f'$E_\\theta$ (\\gamma = {solver.border_gamma})')
+    for row_id, nu in enumerate([0.1, 0.01, 0.001]):
+        for col_id, kappa in enumerate([0.1, 0.01, 0.001]):
+            for Solver_Class in classes:
+                h_list = [1/40, 1/80, 1/160, 1/320]
+                EV, ET = [], []
+                for h in h_list:
+                    solver = Solver_Class(h = h, nu = nu, kappa = kappa)
+                    solver.until_time(0.125)
+                    _, Ev, Et = solver.get_error()
+                    EV.append(Ev)
+                    ET.append(Et)
+                rank_graph[row_id*3 + col_id].add_line(h = np.array(h_list), err = np.array(EV), label = f'$E_u$ ($\\eta = {solver.border_gamma_str}$)')
+                rank_graph[row_id*3 + col_id].add_line(h = np.array(h_list), err = np.array(ET), label = f'$E_\\theta$ ($\\eta = {solver.border_gamma_str}$)')
     rank_graph.fig.tight_layout()
     rank_graph.save()
     rank_graph.show(False)
