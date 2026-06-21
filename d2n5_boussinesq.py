@@ -437,10 +437,10 @@ class d2n5_bous:
         # For the rho, u, v term, see 
         # https://github.com/xyy2024/TRT_VLBM_Paper_2025
         delta_rho_border = np.zeros((self.Nx, self.Ny, 5))
-        delta_rho_border[:,:,0] += ub[:,:,0]*(1 + pb[:,:,0]*self.h**2)
-        delta_rho_border[:,:,1] += vb[:,:,1]*(1 + pb[:,:,1]*self.h**2)
-        delta_rho_border[:,:,2] -= ub[:,:,2]*(1 + pb[:,:,2]*self.h**2)
-        delta_rho_border[:,:,3] -= vb[:,:,3]*(1 + pb[:,:,3]*self.h**2)
+        delta_rho_border[:,:,0] += ub[:,:,0]
+        delta_rho_border[:,:,1] += vb[:,:,1]
+        delta_rho_border[:,:,2] -= ub[:,:,2]
+        delta_rho_border[:,:,3] -= vb[:,:,3]
         nextf[:,:,:,0] = (
             (1 - self.near_border_numtype)*nextf[:,:,:,0]
             + self.near_border_numtype*(
@@ -490,7 +490,7 @@ class d2n5_bous:
         # Collision Step
         # 碰撞步骤
         self.feq = self.get_feq()                # 求平衡分布
-        self.fstar = self.get_fstar(self.feq)  # 求碰撞结果（这一步设置了模型外力）
+        self.fstar = self.get_fstar(self.feq)    # 求碰撞结果（这一步设置了模型外力）
         
         # Transport Step
         # 迁移步骤

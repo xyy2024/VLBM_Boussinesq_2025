@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
 
-#    D2N5 VLBM for Boussinesq Equations (Numerical Experiments 4)
+#    D2N5 VLBM for Boussinesq Equations (Numerical Experiments 3)
 #    Copyright (C) 2025 Xu Yuyang
 
 #    This program is free software: you can redistribute it and/or modify
@@ -20,67 +20,103 @@
 
 import numpy as np
 from d2n5_boussinesq import d2n5_bous as _d2n5_bous, math
-from tools import gridfig, prt_2d, prt_mask_2d
-import os
+from tools import rankfig, plt
 
-# RB
+# Self made solution
 
-class d2n5_bous(_d2n5_bous):
+
+class d2n5_bous_period(_d2n5_bous):
     g1 = 0
     g2 = -10 # Point down
     lam = 0.001
 
-    def __init__(self, h=0.1, nu=1 / 6, kappa=1 / 12, max_temprature = 1):
-        self.max_temprature = max_temprature
-        return super().__init__(h, nu, kappa)
-
-    def init_exact(self):
-        p = np.zeros(self.X.shape)
-        u = np.zeros(self.X.shape)
-        v = 0.0001*np.sin(2*math.pi*self.X) #*(1-self.Y)*self.Y
-        theta = self.max_temprature*(1 - 2*self.Y)
-        return p, u, v, theta
-
+    def get_outerforce(self):
+        F = np.zeros((self.Nx, self.Ny, 2))
+        return F
+    
     def exact(self, x:np.ndarray|None = None, y:np.ndarray|None = None):
         if x is None: x = self.X
         if y is None: y = self.Y
 
+        A = 0.1
+        k = 2*math.pi
+        scale_v = math.exp(-self.nu*k**2*self.t)
+        if self.nu != self.kappa:
+            scale_t = math.exp(-self.kappa*k**2*self.t)
+            C = A/(self.nu - self.kappa)*k**(-2)*self.g2*self.lam
+            B = C*(scale_v-scale_t)
+            theta = A*np.cos(k*x)*scale_t
+        else:
+            B = -A*self.t*self.g2*self.lam*scale_v
+            theta = A*np.cos(k*x)*scale_v
+
+
         p = np.zeros(x.shape)
         u = np.zeros(x.shape)
-        v = np.zeros(x.shape)
-        theta = self.max_temprature*(1 - 2*y)
-        return p, u, v, theta
-    
-    def border_func(self, x, y):
-        areay = np.abs(y-0.5)
-        return areay - 0.5
+        v = B*np.cos(k*x)
 
-def fig_setting(self, numer):
-    log = self.save.prefix + "_log.py"
-    fig, axs = gridfig(1, 3, log = log)
-    prt_2d(self.x, self.y, numer[0], fig=fig, ax=axs[0], title="$p$")
-    prt_2d(self.x, self.y, numer[1], numer[2], fig=fig, ax=axs[1], title="$u$")
-    prt_2d(self.x, self.y, numer[3], fig=fig, ax=axs[2], title="$\\theta$")
-    for i in range(len(axs)):
-        prt_mask_2d(axs[i], (self.xmin, self.xmax), (self.ymin, self.ymax), lambda x, y: self.border_func(x, y))
-    return fig, axs
+        return p, u, v, theta
+
+class d2n5_bous_050_2ord(d2n5_bous_period):
+    border_gamma = 0.5
+    border_gamma_str = '1/2'
+
+    @property
+    def x(self): return np.arange(self.Nx)*self.dx + self.xmin + self.border_gamma*self.h
+    @property
+    def y(self): return np.arange(self.Ny)*self.dx + self.ymin + self.border_gamma*self.h
+
+    def border_func(self, x, y):
+        areax = np.abs(x-0.5)
+        areay = np.abs(y-0.5)
+        areax[areax < areay] = areay[areax < areay] # 取最大值 # Take the maximum
+        return areax-0.5
+
+class d2n5_bous_025_2ord(d2n5_bous_050_2ord):
+    border_gamma = 0.25
+    border_gamma_str = '1/4'
+class d2n5_bous_012_2ord(d2n5_bous_050_2ord):
+    border_gamma = 0.125
+    border_gamma_str = '1/8'
+
+classes = [d2n5_bous_050_2ord, d2n5_bous_025_2ord, d2n5_bous_012_2ord]
+
+plt.rcParams["font.size"] = 20
+plt.rcParams["axes.labelsize"] = 'xx-large'
+plt.rcParams["axes.titlesize"] = 'xx-large'
+plt.rcParams["figure.labelsize"] = 'large'
+plt.rcParams["figure.titlesize"] = 'large'
+plt.rcParams["legend.fontsize"] = 27
+plt.rcParams["legend.title_fontsize"] = 'large'
+plt.rcParams["xtick.labelsize"] = 'large'
+plt.rcParams["ytick.labelsize"] = 'large'
+plt.rcParams['lines.markersize'] = 20
+plt.rcParams['lines.linewidth'] = 4
 
 if __name__ == '__main__':
-    nu_list = [0.1, 0.01, 0.001]
-    kappa_list = [0.1, 0.01, 0.001]
-    temp_list = [0.5, 1, 2.5, 5, 10, 25, 50, 100, 250]
-    done_list = os.listdir('graphic\\NE04')
-    for nu_index in range(0, 3):
-        for kappa_index in range(0, 4):
-            for temp in temp_list:
-                Ra = round(temp*0.02/nu_list[nu_index]/kappa_list[kappa_index])
-                folder_name = f'NE06_Ra{Ra}_nu{nu_index}_kappa{kappa_index}_dt{temp}'
-                tested = False
-                for done in done_list:
-                    if folder_name in done:
-                        tested = True
-                        break
-                if not tested:
-                    solver = d2n5_bous(h = 1/80, nu = nu_list[nu_index], kappa = kappa_list[kappa_index], max_temprature = temp)
-                    solver.save.dir = "graphic\\NE04\\" + folder_name
-                    solver.animation(time = 80)
+    rank_graph = rankfig(3, 3, file_name=f'NE03', suptitle='', supxlabel='', supylabel='', legend_type=4)
+    
+    rank_graph[0].set_title('$\\kappa = 0.1$')
+    rank_graph[1].set_title('$\\kappa = 0.01$')
+    rank_graph[2].set_title('$\\kappa = 0.001$')
+    rank_graph[0].set_ylabel('$\\nu = 0.1$')
+    rank_graph[3].set_ylabel('$\\nu = 0.01$')
+    rank_graph[6].set_ylabel('$\\nu = 0.001$')
+
+    for row_id, nu in enumerate([0.1, 0.01, 0.001]):
+        for col_id, kappa in enumerate([0.1, 0.01, 0.001]):
+            for Solver_Class in classes:
+                h_list = [1/40, 1/80, 1/160, 1/320]
+                EV, ET = [], []
+                for h in h_list:
+                    solver = Solver_Class(h = h, nu = nu, kappa = kappa)
+                    solver.until_time(0.125)
+                    _, Ev, Et = solver.get_error()
+                    EV.append(Ev)
+                    ET.append(Et)
+                rank_graph[row_id*3 + col_id].add_line(h = np.array(h_list), err = np.array(EV), label = f'$E_u$ ($\\eta = {solver.border_gamma_str}$)')
+                rank_graph[row_id*3 + col_id].add_line(h = np.array(h_list), err = np.array(ET), label = f'$E_\\theta$ ($\\eta = {solver.border_gamma_str}$)')
+    rank_graph.fig.tight_layout()
+    rank_graph.save()
+    rank_graph.show(False)
+    del rank_graph

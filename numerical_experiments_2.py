@@ -25,15 +25,12 @@ from tools import rankfig, plt
 # Self made solution
 
 class d2n5_bous(_d2n5_bous):
-    pressure_scale = 0.0
-
     g1 = 0
     g2 = -10 # Point down
     lam = 0.001
 
     def get_outerforce(self):
         F = np.zeros((self.Nx, self.Ny, 2))
-        F[:,:,0] = np.sin(2*math.pi*self.X)*self.pressure_scale
         return F
     
     def exact(self, x:np.ndarray|None = None, y:np.ndarray|None = None):
@@ -53,7 +50,7 @@ class d2n5_bous(_d2n5_bous):
             theta = A*np.cos(k*x)*scale_v
 
 
-        p = np.cos(k*x)/k*self.pressure_scale+A*np.sin(k*x)/k*self.pressure_scale
+        p = np.zeros(x.shape)
         u = np.zeros(x.shape)
         v = B*np.cos(k*x)
 

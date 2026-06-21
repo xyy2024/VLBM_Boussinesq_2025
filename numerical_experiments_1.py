@@ -20,20 +20,20 @@
 
 import numpy as np
 from d2n5_boussinesq import d2n5_bous
-from tools import rankfig
+from tools import rankfig, plt
 import subprocess
 
 # Flow from W.Yong and W.Zhao's paper
+plt.rcParams['lines.markersize'] = 20
 
 if __name__ == '__main__':
     rank_graph = rankfig(1, 1, file_name='NE01_200')
-    rank_graph[0].set_title('Error')
     
-    h_list = [1/40, 1/80, 1/160, 1/200]
+    h_list = [1/40, 1/80, 1/160, 1/200] #
     EP, EV, ET = [], [], []
     for h in h_list:
         solver = d2n5_bous(h = h, nu = 0.01, kappa = 0.01)
-        solver.until_time(0.125)
+        solver.until_time(0.1) # 0.125
         Ep, Ev, Et = solver.get_error()
         EP.append(Ep)
         EV.append(Ev)
@@ -49,3 +49,4 @@ if __name__ == '__main__':
     print('D2N5 Part completed, now run D2Q9&D2Q5 Double-Distribution-Function part.')
     subprocess.run(['python.exe', 'd2q9_initialize_ne1.py'])
     subprocess.run(['python.exe', 'd2q9_bous.py'])
+    print('D2Q9 Part completed, now you can combine the results from the log by hand.\n AND DO NOT forget rcparams!')
